@@ -16,5 +16,8 @@ ln -s "$here/gno/r/sponsor" "$ex/r/$ns/comped/sponsor"
 ln -s "$here/gno/r/tavernbook" "$ex/r/$ns/comped/tavernbook"
 cp "$here/test/integration/comped_integration_test.go" "$dst"
 cd "$GNOROOT/gno.land/pkg/gnoclient"
-COMPED_EVIDENCE="${COMPED_EVIDENCE:-}" go test -run TestCompedIntegration -count=1 -v . 2>&1 \
+# COMPED_TEST=TestCompedRelayerE2E runs the relayer and SDK against the node
+# (build them first: npm run build in relayer/ and sdk/).
+COMPED_REPO="$here" COMPED_EVIDENCE="${COMPED_EVIDENCE:-}" \
+  go test -run "${COMPED_TEST:-TestCompedIntegration}" -count=1 -v . 2>&1 \
   | grep -v "^go: downloading" | grep -E "integration_test|PASS|FAIL|^ok|Error|panic|expected|actual" || true

@@ -5,6 +5,7 @@ package gnoclient
 
 import (
 	"context"
+	"os/exec"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -123,7 +124,8 @@ func depositOf(events string) int64 {
 
 func maxFee(gas int64) int64 { return ((gas+999)/1000*120 + 99) / 100 }
 
-func TestCompedIntegration(t *testing.T) {
+// boot starts an in-memory node with the three packages deployed by test1.
+func boot(t *testing.T) (*node, crypto.PrivKey, string, func()) {
 	config := integration.TestingMinimalNodeConfig(gnoenv.RootDir())
 	loader := integration.NewPkgsLoader()
 	examples := filepath.Join(gnoenv.RootDir(), "examples")
@@ -140,17 +142,22 @@ func TestCompedIntegration(t *testing.T) {
 	config.Genesis.AppState = state
 
 	nd, remote := integration.TestingInMemoryNode(t, log.NewNoopLogger(), config)
-	defer nd.Stop()
 	rpc, err := rpcclient.NewHTTPClient(remote)
 	require.NoError(t, err)
 	n := &node{t: t, c: Client{RPCClient: rpc}, log: &strings.Builder{}}
+	return n, opPK, remote, func() { nd.Stop() }
+}
+
+func TestCompedIntegration(t *testing.T) {
+	n, opPK, _, stop := boot(t)
+	defer stop()
 	op := opPK.PubKey().Address()
 	sponsorAddr := gnolang.DerivePkgCryptoAddr(sponsorPath)
 	bigFee := std.NewFee(30_000_000, std.MustParseCoin("3000000ugnot"))
 
 	// storage held by each package after deploy (for the mainnet GNOT estimate)
 	for _, p := range []string{"gno.land/p/" + ns + "/comped/v0", sponsorPath, bookPath} {
-		res, err := rpc.ABCIQuery(context.Background(), "vm/qstorage", []byte(p))
+		res, err := n.c.RPCClient.ABCIQuery(context.Background(), "vm/qstorage", []byte(p))
 		if err == nil && res.Response.Error == nil {
 			n.note("storage " + p + ": " + strings.TrimSpace(string(res.Response.Data)))
 		}
@@ -283,4 +290,39 @@ func firstLine(s string) string {
 		return s[:i]
 	}
 	return s
+}
+
+// TestCompedRelayerE2E runs the real relayer and SDK (Node.js) against the
+// in-memory node: a guest key with no account signs the Tavern Book through
+// co-signing, and a second fresh address gets a grant. See
+// relayer/test/e2e.ts.
+func TestCompedRelayerE2E(t *testing.T) {
+	repo := os.Getenv("COMPED_REPO")
+	if repo == "" {
+		t.Skip("COMPED_REPO not set")
+	}
+	n, opPK, remote, stop := boot(t)
+	defer stop()
+	op := opPK.PubKey().Address()
+	sponsorAddr := gnolang.DerivePkgCryptoAddr(sponsorPath)
+	_, _, e := n.send(std.NewFee(30_000_000, std.MustParseCoin("3000000ugnot")),
+		[]std.Msg{bank.MsgSend{FromAddress: op, ToAddress: sponsorAddr, Amount: std.MustParseCoins("50000000ugnot")}}, opPK)
+	require.Empty(t, e)
+
+	url := strings.Replace(remote, "tcp://", "http://", 1)
+	cmd := exec.Command("node", filepath.Join(repo, "relayer/dist/test/e2e.js"))
+	cmd.Env = append(os.Environ(),
+		"COMPED_RPC_URL="+url,
+		"COMPED_SPONSOR_PATH="+sponsorPath,
+		"COMPED_BOOK_PATH="+bookPath,
+		"COMPED_OPERATOR_MNEMONIC="+integration.DefaultAccount_Seed,
+	)
+	out, err := cmd.CombinedOutput()
+	for _, l := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		t.Log(l)
+	}
+	require.NoError(t, err, "e2e script failed")
+	if p := os.Getenv("COMPED_EVIDENCE_E2E"); p != "" {
+		_ = os.WriteFile(p, out, 0o644)
+	}
 }
