@@ -1,4 +1,5 @@
 // HTTP front for the relayer. Three endpoints, JSON in and out:
+//   POST /v1/quote           {mode, user, call}           -> QuoteAnswer (spends nothing)
 //   POST /v1/grant           {user, call}                 -> GrantAnswer
 //   POST /v1/cosign/prepare  {user, pubKey, call}         -> PrepareAnswer
 //   POST /v1/cosign/submit   {id, pubKey, signature}      -> {hash, height}
@@ -30,6 +31,11 @@ export function makeServer(r: Relayer, o: ServerOptions) {
       if (!limiter.allow(clientKey(req, o.trustProxy))) return json(res, 429, { error: "rate_limited" });
       const body = await readJson(req);
       switch (req.url) {
+        case "/v1/quote": {
+          const user = mustAddress(body.user);
+          const mode = body.mode === "cosign" ? "cosign" : "grant";
+          return json(res, 200, await r.quote(mode, user, checkCall(body.call)));
+        }
         case "/v1/grant": {
           const user = mustAddress(body.user);
           return json(res, 200, await r.grant(user, checkCall(body.call)));

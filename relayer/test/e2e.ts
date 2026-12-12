@@ -43,6 +43,11 @@ try {
   must(!(await chain.accountExists(gAddr)), "guest starts with no account");
   const opBefore = await chain.balance(chain.opAddress);
   const c0 = await count();
+  const qt = await client.quote(gAddr, { pkgPath: book, func: "Sign", args: ["A guest with no wallet signs in"] }, "cosign");
+  must(qt.covered, "quote says covered: " + JSON.stringify(qt));
+  const qBad = await client.quote(gAddr, { pkgPath: book, func: "Count", args: [] });
+  must(!qBad.covered && qBad.code === "call_fails", "quote for a call not on the list: " + JSON.stringify(qBad));
+  log(`quote: Sign covered for ${qt.amount} ugnot; Count (not a callable function) refused with ${qBad.code}`);
   const res = await client.cosign(guest, { pkgPath: book, func: "Sign", args: ["A guest with no wallet signs in"] });
   must(res.hash, "co-sign returned a tx hash");
   must((await count()) === c0 + 1, "the guest's line is in the book");

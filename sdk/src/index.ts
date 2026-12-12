@@ -26,6 +26,16 @@ export interface Grant {
   grantTx: string;
 }
 
+export interface Quote {
+  covered: boolean;
+  code?: string;
+  detail?: string;
+  gasWanted: string;
+  fee: string;
+  maxDeposit: string;
+  amount: string;
+}
+
 export class CompedRefused extends Error {
   constructor(public code: string, public detail: string) {
     super(`not covered: ${code}${detail ? " (" + detail + ")" : ""}`);
@@ -47,6 +57,12 @@ export class CompedClient {
     if (res.status === 403) throw new CompedRefused(out.code ?? "refused", out.detail ?? "");
     if (!res.ok) throw new Error(`relayer ${res.status}: ${out.error ?? ""} ${out.detail ?? ""}`.trim());
     return out as T;
+  }
+
+  // quote returns a call's price and whether the sponsor would cover it,
+  // without spending anything.
+  quote(user: string, call: Call, mode: "grant" | "cosign" = "grant"): Promise<Quote> {
+    return this.post<Quote>("/v1/quote", { mode, user, call: { args: [], ...call } });
   }
 
   // grant asks the sponsor to send `user` exactly what `call` costs.

@@ -37,6 +37,16 @@ export interface GrantAnswer {
   grantTx: string;
 }
 
+export interface QuoteAnswer {
+  covered: boolean;
+  code?: string;
+  detail?: string;
+  gasWanted: string;
+  fee: string;
+  maxDeposit: string;
+  amount: string;
+}
+
 export interface PrepareAnswer {
   id: string;
   tx: string; // base64 protobuf Tx, unsigned; the user signs it as signer 2
@@ -84,6 +94,31 @@ export class Relayer {
     const v = dryRunVerdict(parseString(await this.chain.qeval(this.o.sponsorPath, expr)));
     if (!v.covered) throw new Refused(v.code, v.detail);
     if (v.amount !== amount) throw new Refused("amount_not_exact", `realm says ${v.amount}, relayer computed ${amount}`);
+  }
+
+  // quote measures a call and asks the realm whether it would be covered.
+  // It signs nothing and spends nothing; the Try page and the rule tester
+  // use it. For co-signing it quotes the call alone: the tx also runs
+  // Admit, so the final fee is a little higher.
+  async quote(mode: "grant" | "cosign", user: string, c: CallSpec): Promise<QuoteAnswer> {
+    let m: { gas: bigint; deposit: bigint };
+    try {
+      m = await this.measure(c);
+    } catch (e) {
+      if (e instanceof Refused) return { covered: false, code: e.code, detail: e.detail, gasWanted: "0", fee: "0", maxDeposit: "0", amount: "0" };
+      throw e;
+    }
+    const fee = this.fee(m.gas);
+    const amount = fee + m.deposit;
+    try {
+      await this.dryRun(mode, user, c, m.gas, m.deposit, 1, amount);
+      return { covered: true, gasWanted: String(m.gas), fee: String(fee), maxDeposit: String(m.deposit), amount: String(amount) };
+    } catch (e) {
+      if (e instanceof Refused) {
+        return { covered: false, code: e.code, detail: e.detail, gasWanted: String(m.gas), fee: String(fee), maxDeposit: String(m.deposit), amount: String(amount) };
+      }
+      throw e;
+    }
   }
 
   // grant: for wallets that sign only their own messages (Adena). The
