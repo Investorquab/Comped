@@ -234,3 +234,15 @@ func TestLoosenDelay(cur realm, t *testing.T) {
 	CancelPending(cross(cur))
 	cfg = DefaultConfig()
 }
+
+func TestStatsIsJSONShaped(t *testing.T) {
+	s := Stats()
+	if !strings.HasPrefix(s, `{"realm":`) || !strings.HasSuffix(s, "]}") {
+		t.Fatalf("stats: %s", s)
+	}
+	for _, k := range []string{`"covered":`, `"rules":{"allowed":[{"pkgPath":`, `"cooldown":30`, `"recent":[`} {
+		if !strings.Contains(s, k) {
+			t.Fatalf("missing %s in %s", k, s)
+		}
+	}
+}

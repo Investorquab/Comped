@@ -5,6 +5,7 @@ package gnoclient
 
 import (
 	"context"
+	"encoding/json"
 	"os/exec"
 	"os"
 	"path/filepath"
@@ -276,6 +277,15 @@ func TestCompedIntegration(t *testing.T) {
 	page, _, err := n.c.QEval(sponsorPath, `Render("")`)
 	require.NoError(t, err)
 	require.Contains(t, page, "Calls covered | 5")
+	raw, _, err := n.c.QEval(sponsorPath, "Stats()")
+	require.NoError(t, err)
+	q := strings.TrimSuffix(strings.TrimPrefix(raw, "("), " string)")
+	js, err := strconv.Unquote(q)
+	require.NoError(t, err)
+	var st map[string]any
+	require.NoError(t, json.Unmarshal([]byte(js), &st), js)
+	require.EqualValues(t, 5, st["covered"])
+	n.note("Stats() is valid JSON: " + itoa(int64(len(js))) + " bytes")
 	n.note("ledger page OK")
 
 	if out := os.Getenv("COMPED_EVIDENCE"); out != "" {
