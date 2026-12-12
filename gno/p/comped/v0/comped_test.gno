@@ -10,7 +10,7 @@ const (
 	book    = "gno.land/r/test/tavernbook"
 	realm0  = "gno.land/r/test/sponsor"
 	alice   = address("g1c0j899h88nwyvnzvh5jagpq6fkkyuj76nld6t0")
-	bob     = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+	bob     = address("g1lgewvk845mr04qdegs72k28qksfwhefka4k26c")
 	pubHex  = "df4d12644c6bb0393425da0cb9cae97abda3cb90ad2dc527d02babe68d5e3132"
 	sigHex  = "67a2c8275fdd5ad467b73fa47601f46e674a0e69f0f33a4f691fa030efa94cbf3f9172847adae25a5bc5ef615782fb1c8753be0748b69446be947f0cae403104"
 	gas     = int64(3_100_000)

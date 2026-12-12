@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	ns          = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
+	ns          = "g1lgewvk845mr04qdegs72k28qksfwhefka4k26c"
 	sponsorPath = "gno.land/r/" + ns + "/comped/sponsor"
 	bookPath    = "gno.land/r/" + ns + "/comped/tavernbook"
 	chainID     = "tendermint_test"

@@ -5,7 +5,7 @@ import (
 	"chain/banker"
 	"time"
 
-	comped "gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/comped/v0"
+	comped "gno.land/p/g1lgewvk845mr04qdegs72k28qksfwhefka4k26c/comped/v0"
 )
 
 // copyConfig returns a deep copy, so a pending change never shares the

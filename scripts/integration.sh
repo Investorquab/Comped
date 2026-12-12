@@ -5,7 +5,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 : "${GNOROOT:?set GNOROOT to a gno v1.8.1 checkout}"
-ns="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
+ns="g1lgewvk845mr04qdegs72k28qksfwhefka4k26c"
 ex="$GNOROOT/examples/gno.land"
 dst="$GNOROOT/gno.land/pkg/gnoclient/zz_comped_integration_test.go"
 cleanup() { rm -f "$dst"; rm -rf "$ex/p/$ns" "$ex/r/$ns"; }

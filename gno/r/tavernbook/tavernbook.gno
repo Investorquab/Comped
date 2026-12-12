@@ -10,7 +10,7 @@ import (
 
 	"gno.land/p/nt/avl/v0"
 
-	"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/comped/sponsor"
+	"gno.land/r/g1lgewvk845mr04qdegs72k28qksfwhefka4k26c/comped/sponsor"
 )
 
 const maxLine = 140
@@ -58,7 +58,7 @@ func Count() int { return count }
 func Render(path string) string {
 	var b strings.Builder
 	b.WriteString("# Tavern Book\n\n")
-	b.WriteString("Sign with one line. First-timers with an empty wallet: the house covers it. See the tab at [sponsor](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/comped/sponsor).\n\n")
+	b.WriteString("Sign with one line. First-timers with an empty wallet: the house covers it. See the tab at [sponsor](/r/g1lgewvk845mr04qdegs72k28qksfwhefka4k26c/comped/sponsor).\n\n")
 	if count == 0 {
 		b.WriteString("Nobody has signed yet.\n")
 		return b.String()

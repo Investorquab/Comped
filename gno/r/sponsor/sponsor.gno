@@ -19,7 +19,7 @@ import (
 	"encoding/hex"
 	"time"
 
-	comped "gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/comped/v0"
+	comped "gno.land/p/g1lgewvk845mr04qdegs72k28qksfwhefka4k26c/comped/v0"
 )
 
 const ugnot = "ugnot"
@@ -88,7 +88,7 @@ func DefaultConfig() comped.Config {
 }
 
 // tavernBookPath is the demo project's realm, the one call covered by default.
-const tavernBookPath = "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/comped/tavernbook"
+const tavernBookPath = "gno.land/r/g1lgewvk845mr04qdegs72k28qksfwhefka4k26c/comped/tavernbook"
 
 func policy() *comped.Policy {
 	return comped.NewPolicy(selfPath, voucherPK)
