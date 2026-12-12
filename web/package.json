@@ -1,0 +1,21 @@
+{
+  "name": "@comped/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "test": "tsc --noEmit -p . && node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "check": "npm run test && vite build --logLevel warn"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "dependencies": {
+    "@comped/sdk": "file:../sdk",
+    "@gnolang/gno-js-client": "^4.1.0",
+    "@gnolang/tm2-js-client": "^4.0.0",
+    "buffer": "^6.0.3"
+  }
+}
