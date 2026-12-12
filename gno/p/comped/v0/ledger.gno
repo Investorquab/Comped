@@ -16,7 +16,15 @@ type Grant struct {
 	Amount   int64
 	Opened   time.Time
 	Expires  time.Time
+	// Closed is set when the covered call is confirmed or attested. A closed
+	// grant stays in storage on purpose: Gno refunds freed storage to the
+	// caller of the transaction that frees it, and a confirm runs in the
+	// user's own transaction, so removing the record would hand the user the
+	// sponsor's ledger deposit.
+	Closed bool
 }
+
+func (g *Grant) open() bool { return g != nil && !g.Closed }
 
 // IdentityState is what the ledger knows about one identity.
 type IdentityState struct {
@@ -50,8 +58,7 @@ const historySize = 64
 // Ledger keeps every counter the rules read. It holds no money.
 type Ledger struct {
 	identities *avl.Tree // identity -> *IdentityState
-	users      *avl.Tree // address -> identity (addresses ever covered)
-	grants     *avl.Tree // address -> *Grant (open grants)
+	users      *avl.Tree // address -> *userRec (addresses ever covered)
 	blocked    *avl.Tree // identity or address -> true
 	refusals   *avl.Tree // Code -> int
 
@@ -82,7 +89,6 @@ func NewLedger() *Ledger {
 	return &Ledger{
 		identities: avl.NewTree(),
 		users:      avl.NewTree(),
-		grants:     avl.NewTree(),
 		blocked:    avl.NewTree(),
 		refusals:   avl.NewTree(),
 	}
@@ -125,6 +131,22 @@ func (l *Ledger) ProjectWindow(now time.Time, window time.Duration) int64 {
 // Seen reports whether an address was ever covered.
 func (l *Ledger) Seen(user address) bool { return l.users.Has(user.String()) }
 
+// userRec is one tree entry per covered address. The address's latest grant
+// hangs off it, so opening a grant for a known address adds no tree node:
+// every node costs the sponsor about 2,000 bytes of storage deposit.
+type userRec struct {
+	Identity string
+	Grant    *Grant
+}
+
+func (l *Ledger) user(a address) *userRec {
+	v := l.users.Get(a.String())
+	if v == nil {
+		return nil
+	}
+	return v.(*userRec)
+}
+
 // UniqueIdentities is the number of identities ever covered or refused.
 func (l *Ledger) UniqueIdentities() int { return l.identities.Size() }
 
@@ -133,15 +155,19 @@ func (l *Ledger) UniqueUsers() int { return l.users.Size() }
 
 // OpenGrant returns the open grant for an address, if any.
 func (l *Ledger) OpenGrant(user address) *Grant {
-	v := l.grants.Get(user.String())
-	if v == nil {
+	r := l.user(user)
+	if r == nil || !r.Grant.open() {
 		return nil
 	}
-	return v.(*Grant)
+	return r.Grant
 }
 
 // OpenGrants is the number of grants not yet confirmed, attested or expired.
-func (l *Ledger) OpenGrants() int { return l.grants.Size() }
+// It is worked out from counters that only go up, so closing a grant never
+// shrinks storage in the user's transaction.
+func (l *Ledger) OpenGrants() int {
+	return int(l.nextGrant) - l.Confirmed - l.Attested - l.Expired
+}
 
 // Strikes returns an identity's strikes, counting an open grant that has
 // already expired (it becomes a strike at the next sweep).
@@ -152,7 +178,7 @@ func (l *Ledger) Strikes(id string, now time.Time) int {
 	}
 	st := v.(*IdentityState)
 	n := st.Strikes
-	if st.Open != nil && !now.Before(st.Open.Expires) {
+	if st.Open.open() && !now.Before(st.Open.Expires) {
 		n++
 	}
 	return n
@@ -165,7 +191,7 @@ func (l *Ledger) HasLiveGrant(id string, now time.Time) bool {
 		return false
 	}
 	st := v.(*IdentityState)
-	return st.Open != nil && now.Before(st.Open.Expires)
+	return st.Open.open() && now.Before(st.Open.Expires)
 }
 
 // Sweep turns an identity's expired open grant into a strike.
@@ -175,13 +201,15 @@ func (l *Ledger) Sweep(id string, now time.Time, height int64) {
 		return
 	}
 	st := v.(*IdentityState)
-	if st.Open == nil || now.Before(st.Open.Expires) {
+	if !st.Open.open() || now.Before(st.Open.Expires) {
 		return
 	}
 	g := st.Open
 	st.Open = nil
 	st.Strikes++
-	l.grants.Remove(g.User.String())
+	if r := l.user(g.User); r != nil && r.Grant == g {
+		r.Grant = nil
+	}
 	l.Expired++
 	l.log(Event{At: now, Height: height, Kind: "expired", Mode: "grant", Identity: id, User: g.User, Call: g.Call, Fee: g.Amount, Note: "unused grant, strike " + itoa(int64(st.Strikes))})
 }
@@ -278,7 +306,12 @@ func (l *Ledger) RecordCovered(req Request, cfg Config, fee, deposit int64) *Gra
 	l.FeeSpent += fee
 	l.DepositSpent += deposit
 	l.Covered++
-	l.users.Set(req.User.String(), req.Identity)
+	rec := l.user(req.User)
+	if rec == nil {
+		rec = &userRec{Identity: req.Identity}
+		l.users.Set(req.User.String(), rec)
+	}
+	rec.Identity = req.Identity
 
 	l.breakerRoll(now, cfg.Breaker)
 	l.breakerSpend += amount
@@ -295,7 +328,7 @@ func (l *Ledger) RecordCovered(req Request, cfg Config, fee, deposit int64) *Gra
 			g.Expires = now.Add(24 * time.Hour)
 		}
 		st.Open = g
-		l.grants.Set(req.User.String(), g)
+		rec.Grant = g
 	}
 	l.log(Event{At: now, Height: req.Height, Kind: "covered", Mode: req.Mode.String(), Identity: req.Identity, User: req.User, Call: req.Call.Key(), Fee: fee, Deposit: deposit})
 	return g
@@ -322,21 +355,17 @@ func (l *Ledger) CloseGrant(user address, attested bool, now time.Time, height i
 	if g == nil {
 		return false
 	}
-	l.grants.Remove(user.String())
-	if v := l.identities.Get(g.Identity); v != nil {
-		st := v.(*IdentityState)
-		if st.Open != nil && st.Open.ID == g.ID {
-			st.Open = nil
-		}
-	}
-	kind := "confirmed"
+	// Nothing is removed or shortened here (see Grant.Closed): the flag is
+	// set and a counter goes up.
+	g.Closed = true
 	if attested {
-		kind = "attested"
 		l.Attested++
+		// Attest is sent by the operator, so a history write (which may
+		// overwrite an older event) refunds no one but the operator.
+		l.log(Event{At: now, Height: height, Kind: "attested", Mode: "grant", Identity: g.Identity, User: user, Call: g.Call, Note: note})
 	} else {
 		l.Confirmed++
 	}
-	l.log(Event{At: now, Height: height, Kind: kind, Mode: "grant", Identity: g.Identity, User: user, Call: g.Call, Note: note})
 	return true
 }
 

@@ -58,7 +58,7 @@ func DefaultConfig() comped.Config {
 		Allowed: []comped.AllowedCall{{
 			PkgPath: tavernBookPath,
 			Func:    "Sign",
-			Limit:   comped.FuncLimit{MaxGas: 10_000_000, MaxDeposit: 150_000, MaxArgsBytes: 280},
+			Limit:   comped.FuncLimit{MaxGas: 35_000_000, MaxDeposit: 400_000, MaxArgsBytes: 280},
 		}},
 		NoCoins:      true,
 		PlainOnly:    true,
@@ -67,10 +67,10 @@ func DefaultConfig() comped.Config {
 		GasPriceDen:  1000,
 		FeeMarginPct: 120,
 
-		GrantCap:          200_000,
+		GrantCap:          500_000,
 		Window:            24 * time.Hour,
-		IdentityWindowCap: 600_000,
-		IdentityTotalCap:  2_000_000,
+		IdentityWindowCap: 1_500_000,
+		IdentityTotalCap:  5_000_000,
 		Cooldown:          30 * time.Second,
 		MaxCallsPerWindow: 5,
 		ProjectWindowCap:  20_000_000,
@@ -83,7 +83,7 @@ func DefaultConfig() comped.Config {
 		GrantTTL:          time.Hour,
 		MaxStrikes:        2,
 
-		Breaker: comped.Breaker{Period: time.Hour, MaxSpend: 5_000_000, MaxRefusals: 50},
+		Breaker: comped.Breaker{Period: time.Hour, MaxSpend: 10_000_000, MaxRefusals: 50},
 	}
 }
 

@@ -4,21 +4,31 @@
 package tavernbook
 
 import (
+	"strconv"
 	"strings"
 	"time"
+
+	"gno.land/p/nt/avl/v0"
 
 	"gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/comped/sponsor"
 )
 
 const maxLine = 140
 
-type entry struct {
-	Author address
-	Line   string
-	At     time.Time
-}
+// entries is keyed by a zero-padded counter. Each value is one compact
+// string, "author|unix seconds|line", to keep the storage paid per line low.
+var (
+	entries = avl.NewTree()
+	count   int
+)
 
-var entries []entry
+func key(i int) string {
+	s := strconv.Itoa(i)
+	for len(s) < 10 {
+		s = "0" + s
+	}
+	return s
+}
 
 // Sign adds one line to the book. When the signer's call was paid by a
 // Comped grant, it tells the sponsor realm the call ran.
@@ -34,30 +44,31 @@ func Sign(cur realm, line string) {
 		panic("tavernbook: plain text on one line, please")
 	}
 	author := cur.Previous().Address()
-	entries = append(entries, entry{Author: author, Line: line, At: time.Now()})
+	entries.Set(key(count), author.String()+"|"+strconv.FormatInt(time.Now().Unix(), 10)+"|"+line)
+	count++
 	if sponsor.HasOpenGrant(author) && sponsor.CanConfirm(cur.PkgPath()) {
 		sponsor.Confirm(cross(cur), author)
 	}
 }
 
 // Count is the number of lines signed.
-func Count() int { return len(entries) }
+func Count() int { return count }
 
 // Render shows the latest lines, newest first.
 func Render(path string) string {
 	var b strings.Builder
 	b.WriteString("# Tavern Book\n\n")
 	b.WriteString("Sign with one line. First-timers with an empty wallet: the house covers it. See the tab at [sponsor](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/comped/sponsor).\n\n")
-	if len(entries) == 0 {
+	if count == 0 {
 		b.WriteString("Nobody has signed yet.\n")
 		return b.String()
 	}
-	n := 0
-	for i := len(entries) - 1; i >= 0 && n < 50; i-- {
-		e := entries[i]
-		a := e.Author.String()
-		b.WriteString("- **" + a[:8] + "..." + a[len(a)-4:] + "**, " + e.At.UTC().Format("Jan 2 15:04") + ": " + e.Line + "\n")
-		n++
-	}
+	entries.ReverseIterateByOffset(0, 50, func(_ string, v any) bool {
+		parts := strings.SplitN(v.(string), "|", 3)
+		a := parts[0]
+		sec, _ := strconv.ParseInt(parts[1], 10, 64)
+		b.WriteString("- **" + a[:8] + "..." + a[len(a)-4:] + "**, " + time.Unix(sec, 0).UTC().Format("Jan 2 15:04") + ": " + parts[2] + "\n")
+		return false
+	})
 	return b.String()
 }

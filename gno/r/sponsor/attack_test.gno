@@ -117,7 +117,7 @@ func TestAttackSybilVoucher(cur realm, t *testing.T) {
 func TestAttackManyAddresses(cur realm, t *testing.T) {
 	fresh(t)
 	covered := 0
-	for i := 0; i < 120; i++ {
+	for i := 0; i < 250; i++ {
 		a := testutils.TestAddress("bot" + itoa(int64(i)))
 		testing.SetRealm(testing.NewUserRealm(opAddr))
 		if Screen(cross(cur), a, tavernBookPath, "Sign", tGas, tDep, 40, 1, one(), "", 0, "") == "ok" {
@@ -132,7 +132,7 @@ func TestAttackManyAddresses(cur realm, t *testing.T) {
 	if ledger.RefusalCount(comped.CodeBreaker) == 0 {
 		t.Fatal("breaker never refused")
 	}
-	println("120 bot addresses: covered", covered, "spent", ledger.ProjectWindowSpend, "breaker limit", cfg.Breaker.MaxSpend)
+	println("250 bot addresses: covered", covered, "spent", ledger.ProjectWindowSpend, "breaker limit", cfg.Breaker.MaxSpend)
 }
 
 // A stolen operator key: it can spend only within the rules, never loosen
