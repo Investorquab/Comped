@@ -1,0 +1,22 @@
+[Unit]
+Description=Comped relayer (signs only what the sponsor realm covers)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=comped
+Group=comped
+WorkingDirectory=/opt/comped/relayer
+EnvironmentFile=/etc/comped/relayer.env
+ExecStart=/usr/bin/env node dist/src/main.js
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/opt/comped
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

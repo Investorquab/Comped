@@ -5,7 +5,7 @@
 #
 #   COMPED_KEY        gnokey key name of the deployer (its address is the namespace)
 #   COMPED_REMOTE     RPC, e.g. https://rpc.gno.land:443
-#   COMPED_CHAIN_ID   e.g. gnoland1
+#   COMPED_CHAIN_ID   e.g. gnoland-1
 #   GNOKEY_HOME       gnokey home (optional)
 #   COMPED_PASSWORD_FILE  file holding the key's password (optional; else gnokey asks)
 #   COMPED_ONLY       deploy only these, e.g. "sponsor tavernbook" (optional)

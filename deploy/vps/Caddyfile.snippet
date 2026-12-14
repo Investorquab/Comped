@@ -1,0 +1,18 @@
+# Add to the existing Caddyfile (next to Foul Brew's block), then:
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+comped.185.7.81.139.sslip.io {
+	encode gzip
+	handle_path /relay/* {
+		reverse_proxy 127.0.0.1:8787
+	}
+	handle {
+		root * /var/www/comped
+		try_files {path} /index.html
+		file_server
+	}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+}

@@ -11,6 +11,7 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
+    "@cosmjs/crypto": "^0.39.0",
     "@gnolang/gno-js-client": "^4.1.0",
     "@gnolang/tm2-js-client": "^4.0.0"
   },

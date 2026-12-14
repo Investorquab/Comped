@@ -3,7 +3,7 @@ const env = import.meta.env;
 
 export const config = {
   rpc: env.VITE_RPC_URL ?? "https://rpc.gno.land:443",
-  network: env.VITE_NETWORK ?? "gnoland1",
+  network: env.VITE_NETWORK ?? "gnoland-1",
   relayer: env.VITE_RELAYER_URL ?? "",
   sponsorPath: env.VITE_SPONSOR_PATH ?? "gno.land/r/g1lgewvk845mr04qdegs72k28qksfwhefka4k26c/comped/sponsor",
   bookPath: env.VITE_BOOK_PATH ?? "gno.land/r/g1lgewvk845mr04qdegs72k28qksfwhefka4k26c/comped/tavernbook",

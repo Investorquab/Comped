@@ -12,13 +12,13 @@ export function kitPage(): HTMLElement {
       h("p", { class: "intro" }, "Copy gno/r/sponsor, set the calls you pay for in DefaultConfig, and deploy. The script simulates each package first and leaves test files out."),
       copyBlock(`git clone ${config.repo} && cd Comped
 # set your address in the gnomod.toml files, then:
-COMPED_KEY=mykey COMPED_REMOTE=https://rpc.gno.land:443 COMPED_CHAIN_ID=gnoland1 \\
+COMPED_KEY=mykey COMPED_REMOTE=https://rpc.gno.land:443 COMPED_CHAIN_ID=gnoland-1 \\
   ./scripts/deploy.sh`),
       h("p", { class: "intro" }, "Fund it, and hand the day-to-day key to an operator that can only spend within the rules:"),
       copyBlock(`gnokey maketx call -pkgpath ${sponsor} -func Fund -send 50000000ugnot \\
-  -gas-fee 20000ugnot -gas-wanted 20000000 -broadcast -chainid gnoland1 -remote https://rpc.gno.land:443 mykey
+  -gas-fee 20000ugnot -gas-wanted 20000000 -broadcast -chainid gnoland-1 -remote https://rpc.gno.land:443 mykey
 gnokey maketx call -pkgpath ${sponsor} -func SetOperator -args <operator address> \\
-  -gas-fee 20000ugnot -gas-wanted 20000000 -broadcast -chainid gnoland1 -remote https://rpc.gno.land:443 mykey`)),
+  -gas-fee 20000ugnot -gas-wanted 20000000 -broadcast -chainid gnoland-1 -remote https://rpc.gno.land:443 mykey`)),
     h("section", { class: "sec" },
       h("h2", {}, "2. One line in your realm"),
       h("p", { class: "intro" }, "So an Adena grant closes as soon as the call runs. Realms you cannot change still work: the operator attests the call instead, and the ledger shows it apart."),
