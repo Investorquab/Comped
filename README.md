@@ -16,7 +16,7 @@ Built for the Gno.land Gnome Tavern hackathon (DoraHacks), on gno.land v1.8.1.
 | Testnet (onyx-1) | All three submitted on Dec 14, 2026 (heights 1865489 to 1865491). Testnet holds new code until a package approver enables it; they are waiting for that. |
 | Mainnet (gnoland-1) | Not deployed yet. |
 | Stack | Gno (library and realms), TypeScript (relayer, SDK), Vite with plain TypeScript (web app) |
-| Tests | 14 library tests, 7 realm tests including 4 attack scripts, a Go integration test on an in-process gno.land node, 7 relayer, 4 SDK and 8 web tests. `scripts/check.sh` runs them all. |
+| Tests | 14 library tests, 7 realm tests including 4 attack scripts, 2 Go integration tests on an in-process gno.land node, 8 relayer, 4 SDK and 8 web tests. Internal audit: [audit.md](audit.md). |
 
 ## Contents
 
@@ -215,7 +215,7 @@ flowchart LR
 - The owner key changes the rulebook. Loosening waits a public delay; withdrawals go to the owner only; ownership moves in two steps.
 - The relayer keeps the operator mnemonic only in its service environment (mode 640, its own system user) and deletes it from the process environment after reading. Requests are rate limited per client.
 - Freed storage on gno.land is refunded to the transaction's caller. An early version let a user's call free sponsor storage and pocket the refund (about 0.17 GNOT a call). The ledger now never deletes or shortens records in a user's call; the integration test checks that a sponsored call releases no storage.
-- This code has not been audited by a third party. The attack scripts and their results are above.
+- This code has not been audited by a third party. Our own audit, with its five findings, fixes and limits, is in [audit.md](audit.md).
 
 ## Run it locally
 
