@@ -241,6 +241,7 @@ cd web && npm ci && npm run dev
 
 - Packages: `scripts/deploy.sh` (settings in its header). Both gnoland-1 and onyx-1 use the "inert" code policy: a submitted package waits until a package approver enables it.
 - Relayer and web app on one Linux server: `deploy/vps/setup.sh`, with the steps in `deploy/vps/HANDOVER.md`.
+- The operator's guide (layout, updates, day to day, leaked keys): [deploy/README.md](deploy/README.md).
 
 ## Repository layout
 
