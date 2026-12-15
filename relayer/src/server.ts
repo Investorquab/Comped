@@ -75,10 +75,12 @@ function mustPubKey(v: unknown): Uint8Array {
   return new Uint8Array(b);
 }
 
-function clientKey(req: IncomingMessage, trustProxy: boolean): string {
+export function clientKey(req: IncomingMessage, trustProxy: boolean): string {
   if (trustProxy) {
     const f = req.headers["x-forwarded-for"];
-    if (typeof f === "string" && f) return f.split(",")[0].trim();
+    // the last entry is the one our own proxy added; earlier ones come from
+    // the client and can be anything
+    if (typeof f === "string" && f) return f.split(",").pop()!.trim();
   }
   return req.socket.remoteAddress ?? "unknown";
 }

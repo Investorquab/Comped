@@ -71,6 +71,20 @@ export class Chain {
     return this.provider.evaluateExpression(pkgPath, expr);
   }
 
+  // probeSignature stands in for the operator's signature on transactions
+  // that are only simulated. Simulation checks the number of signatures and
+  // the public keys, not the signatures, so the real key never signs a
+  // transaction whose message came from a request (quote takes any call).
+  async probeSignature(): Promise<TxSignature> {
+    if (!this.opPubKey) {
+      // signed once, over a transaction with no messages, which no node accepts
+      const empty = newTx([], 1n, 1n);
+      this.opPubKey = (await this.signAsOperator(empty)).pub_key;
+    }
+    return { pub_key: this.opPubKey, signature: new Uint8Array(64), session_addr: "" };
+  }
+  private opPubKey?: TxSignature["pub_key"];
+
   async signAsOperator(tx: Tx): Promise<TxSignature> {
     const signed = await this.op.signTransaction({ ...tx, signatures: [] }, decodeTxMessages);
     return signed.signatures[0];
@@ -105,7 +119,7 @@ export class Chain {
   // measured gas plus a margin. Nothing is broadcast if simulation fails.
   async operatorSend(messages: Any[], price: (gas: bigint) => bigint, maxGas = 60_000_000n): Promise<{ hash: string; sim: SimResult }> {
     const probe = newTx(messages, maxGas, price(maxGas));
-    probe.signatures = [await this.signAsOperator(probe)];
+    probe.signatures = [await this.probeSignature()];
     const sim = await this.simulate(probe);
     if (!sim.ok) throw new Error("simulation failed: " + sim.error);
     const gas = (sim.gasUsed * 12n) / 10n + 50_000n;

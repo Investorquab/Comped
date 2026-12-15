@@ -83,7 +83,7 @@ export class Relayer {
   // differences (the confirm step, tree rebalancing).
   private async measure(c: CallSpec): Promise<{ gas: bigint; deposit: bigint }> {
     const probe = newTx([callMsg(this.chain.opAddress, c.pkgPath, c.func, c.args, 2_000_000n)], SIM_GAS, this.fee(SIM_GAS));
-    probe.signatures = [await this.chain.signAsOperator(probe)];
+    probe.signatures = [await this.chain.probeSignature()];
     const sim = await this.chain.simulate(probe);
     if (!sim.ok) throw new Refused("call_fails", sim.error.slice(0, 300));
     return withHeadroom(sim.gasUsed, sim.deposit);
@@ -222,7 +222,7 @@ export class Relayer {
   }
 
   private async simulateCosign(tx: Tx, userPubKey: Uint8Array) {
-    const opSig = await this.chain.signAsOperator(tx);
+    const opSig = await this.chain.probeSignature();
     // simulation does not check signatures on plain calls; it needs the
     // right number of them and the user's public key
     const placeholder: TxSignature = { pub_key: pubKeyAny(userPubKey), signature: new Uint8Array(64), session_addr: "" };

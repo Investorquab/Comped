@@ -65,3 +65,13 @@ test("mutex runs one at a time, even after a failure", async () => {
   await Promise.allSettled([slow("a", true), slow("b"), slow("c")]);
   assert.deepEqual(order, ["a+", "a-", "b+", "b-", "c+", "c-"]);
 });
+
+test("rate limit key: behind our proxy, the last X-Forwarded-For entry counts", async () => {
+  const { clientKey } = await import("../src/server.js");
+  const req = (xff?: string) => ({ headers: xff ? { "x-forwarded-for": xff } : {}, socket: { remoteAddress: "127.0.0.1" } }) as never;
+  // a client cannot pick its own key by sending the header itself
+  assert.equal(clientKey(req("1.1.1.1, 203.0.113.7"), true), "203.0.113.7");
+  assert.equal(clientKey(req("203.0.113.7"), true), "203.0.113.7");
+  // not behind a proxy: the header is ignored
+  assert.equal(clientKey(req("1.1.1.1"), false), "127.0.0.1");
+});
