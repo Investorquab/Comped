@@ -281,8 +281,13 @@ func Attest(cur realm, user address, txHash string) {
 	}
 }
 
-// Fund adds the coins sent with the call to the budget.
+// Fund adds the coins sent with the call to the budget. Only a direct call
+// from a user counts: when another realm calls Fund, the coins sent with the
+// transaction went to that realm, not here, so the ledger would be wrong.
 func Fund(cur realm) {
+	if !cur.Previous().IsUserCall() {
+		panic("comped: call Fund directly, with the coins sent to this realm")
+	}
 	sent := unsafe.OriginSend().AmountOf(ugnot)
 	if sent <= 0 {
 		panic("comped: send ugnot with this call")

@@ -91,6 +91,10 @@ func TestRealm(cur realm, t *testing.T) {
 		t.Fatal("confirm did not close the grant")
 	}
 
+	// --- Fund: only a direct user call counts, never a call through a realm
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/someone/else"))
+	uassert.AbortsContains(t, cur, "call Fund directly", func() { Fund(cross(cur)) })
+
 	// --- co-sign: the operator is paid back exactly
 	testing.SkipHeights(10)
 	opBefore := bal(opAddr)
